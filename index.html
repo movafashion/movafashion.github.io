@@ -1256,8 +1256,13 @@ button.hicon{background:none;border:none;color:inherit;padding:0}
     if(c) c.addEventListener('click', function(e){ e.preventDefault(); var n=document.getElementById('chatNavLink'); if(n) n.click(); window.scrollTo(0,0); });
     var f=document.getElementById('dfNews');
     if(f) f.addEventListener('submit', function(e){ e.preventDefault(); var em=f.querySelector('input').value;
-      fetch('https://formsubmit.co/ajax/digitalwithhabib@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({email:em,_subject:'MOVA newsletter signup',type:'newsletter'})}).catch(function(){});
-      f.style.display='none'; document.getElementById('dfNewsOk').style.display='block'; });
+      fetch('https://formsubmit.co/ajax/7cbe1bb1b946b5eb66ff9981415a4bb0',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({email:em,_subject:'MOVA newsletter signup',type:'newsletter'})})
+      .then(function(r){return r.json();}).then(function(d){
+        var ok=document.getElementById('dfNewsOk');
+        if(d&&(d.success===true||d.success==='true')){f.style.display='none';ok.textContent='Thank you for subscribing!';}
+        else{ok.textContent='দুঃখিত, signup সম্পন্ন হয়নি — আবার চেষ্টা করুন।';}
+        ok.style.display='block';
+      }).catch(function(){var ok=document.getElementById('dfNewsOk');ok.textContent='দুঃখিত, signup সম্পন্ন হয়নি — আবার চেষ্টা করুন।';ok.style.display='block';}); });
   })();
   </script>
 </footer>
@@ -1379,9 +1384,10 @@ document.getElementById("oconfirm").addEventListener("click", function(){
   if (!name || !phone || !addr){ alert("অনুগ্রহ করে নাম, মোবাইল নম্বর ও ঠিকানা দিন।"); return; }
   var order = {product:oProd, price:oPrice, name:name, phone:phone, address:addr, size:size, color:color, time:new Date().toISOString(), page:"home"};
   try{var L=JSON.parse(localStorage.getItem("movaOrders")||"[]");L.push(order);localStorage.setItem("movaOrders",JSON.stringify(L));}catch(e){}
-  if(window.movaNotifyOrder)window.movaNotifyOrder(order);
+  var notifyP=window.movaNotifyOrder?window.movaNotifyOrder(order):Promise.resolve(false);
   closeOrder();
-  if(window.movaShowSuccess)window.movaShowSuccess(order);
+  if(window.movaShowSuccess)window.movaShowSuccess(order,'pending');
+  Promise.resolve(notifyP).then(function(ok){if(window.movaShowSuccess)window.movaShowSuccess(order,ok===true);});
   if(window.movaPaintBadge)window.movaPaintBadge();
 });
 
@@ -1786,11 +1792,12 @@ document.querySelectorAll('a[href^="#"]').forEach(function(a){
 
 <div id="ordSuccess" role="dialog" aria-label="Order complete">
   <div class="sbox2">
-    <div class="scheck">✓</div>
-    <h3>অর্ডার সম্পন্ন হয়েছে!</h3>
+    <div class="scheck" id="osCheck">✓</div>
+    <h3 id="osTitle">অর্ডার সম্পন্ন হয়েছে!</h3>
     <div id="osSummary"></div>
     <div id="osAdvance" style="display:none">অর্ডারটি কনফার্ম করতে <b>৳১৫০ অগ্রিম</b> bKash (Send Money) পাঠান এই নম্বরে: <b>01734144347</b> — বাকি টাকা Cash on Delivery। অগ্রিম পাঠিয়ে আপনার নাম্বারটি আমাদের জানিয়ে দিন।</div>
-    <p class="snote">ধন্যবাদ! আমাদের টিম শীঘ্রই কল করে অর্ডারটি কনফার্ম করবে।</p>
+    <p class="snote" id="osNote">ধন্যবাদ! আমাদের টিম শীঘ্রই কল করে অর্ডারটি কনফার্ম করবে।</p>
+    <a id="osWa" href="https://wa.me/8801824569562" target="_blank" rel="noopener" style="display:none;background:#1ebe5b;color:#fff;text-align:center;text-decoration:none;border-radius:999px;padding:13px;font-size:16px;font-weight:700;margin-top:12px">WhatsApp-এ অর্ডার কনফার্ম করুন</a>
     <div class="sbtns"><button id="osOrders" type="button">আমার অর্ডার দেখুন</button><button id="osOk" type="button">ঠিক আছে</button></div>
   </div>
 </div>
@@ -1805,17 +1812,33 @@ document.querySelectorAll('a[href^="#"]').forEach(function(a){
   /* ---- Notify Habib by email (FormSubmit -> movafashion@gmail.com) ---- */
   window.movaNotifyOrder=function(o){
     try{
-      fetch('https://formsubmit.co/ajax/digitalwithhabib@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+      return fetch('https://formsubmit.co/ajax/7cbe1bb1b946b5eb66ff9981415a4bb0',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
         body:JSON.stringify({_subject:'New MOVA Order — '+o.product,Product:o.product,Price:o.price||'',Name:o.name,Phone:o.phone,Address:o.address,Size:o.size||'-',Color:o.color||'-',Page:o.page||'',Time:new Date(o.time).toLocaleString()})
-      }).catch(function(){});
-    }catch(e){}
+      }).then(function(r){return r.json();}).then(function(d){return !!(d&&(d.success===true||d.success==='true'));}).catch(function(){return false;});
+    }catch(e){return Promise.resolve(false);}
   };
 
   /* ---- Success screen ---- */
   var suc=document.getElementById('ordSuccess');
-  window.movaShowSuccess=function(o){
+  window.movaShowSuccess=function(o,state){
     document.getElementById('osSummary').innerHTML='<b>'+esc(o.product)+'</b>'+(o.price?' — '+esc(o.price):'')+'<br>নাম: '+esc(o.name)+'<br>মোবাইল: '+esc(o.phone)+'<br>ঠিকানা: '+esc(o.address)+(o.size?'<br>সাইজ/বয়স: '+esc(o.size):'')+(o.color?'<br>রঙ: '+esc(o.color):'');
-    document.getElementById('osAdvance').style.display=(o.product.indexOf('জ্যাকেট')>-1||o.product.toLowerCase().indexOf('jacket')>-1)?'block':'none';
+    var title=document.getElementById('osTitle'),note=document.getElementById('osNote'),wa=document.getElementById('osWa'),chk=document.getElementById('osCheck');
+    if(state==='pending'){
+      chk.textContent='…';title.textContent='অর্ডার পাঠানো হচ্ছে…';
+      note.textContent='অনুগ্রহ করে একটু অপেক্ষা করুন।';
+      document.getElementById('osAdvance').style.display='none';wa.style.display='none';
+    }else if(state===true){
+      chk.textContent='✓';title.textContent='অর্ডার সম্পন্ন হয়েছে!';
+      note.textContent='ধন্যবাদ! আমাদের টিম শীঘ্রই কল করে অর্ডারটি কনফার্ম করবে।';
+      document.getElementById('osAdvance').style.display=(o.product.indexOf('জ্যাকেট')>-1||o.product.toLowerCase().indexOf('jacket')>-1)?'block':'none';
+      wa.style.display='none';
+    }else{
+      chk.textContent='!';title.textContent='অর্ডারটি WhatsApp-এ কনফার্ম করুন';
+      note.textContent='আপনার অর্ডারটি স্ক্রিনে নেওয়া হয়েছে, কিন্তু email-এ কনফার্ম হয়নি। নিচের WhatsApp বাটনে ট্যাপ করে সরাসরি অর্ডারটি কনফার্ম করুন — তাহলেই অর্ডার সম্পন্ন হবে।';
+      document.getElementById('osAdvance').style.display='none';
+      wa.href='https://wa.me/8801824569562?text='+encodeURIComponent('আসসালামু আলাইকুম, আমি ওয়েবসাইট থেকে অর্ডার করেছি। প্রোডাক্ট: '+o.product+(o.price?' ('+o.price+')':'')+', নাম: '+o.name+', মোবাইল: '+o.phone+', ঠিকানা: '+o.address+(o.size?', সাইজ/বয়স: '+o.size:'')+(o.color?', রঙ: '+o.color:'')+'। অর্ডারটি কনফার্ম করুন।');
+      wa.style.display='block';
+    }
     suc.classList.add('open');
   };
   document.getElementById('osOk').addEventListener('click',function(){suc.classList.remove('open');});
