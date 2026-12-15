@@ -567,6 +567,16 @@ button.hicon{background:none;border:none;color:inherit;padding:0}
 .fbig .flink{white-space:normal;text-align:center;line-height:1.55;width:100%;box-sizing:border-box}
 }
 </style>
+<style id="wa-fill-anim">
+/* WhatsApp button fill-up/fill-out animation (Habib approved preview 2026-12-14):
+   brand terracotta border/text on white, WhatsApp green fill rises on hover/tap. */
+.ws-btn,.df-b2,.mcInvWa,.wa-btn,header .back{--brand:#7a2a12;position:relative;overflow:hidden;isolation:isolate;background:#fff!important;color:var(--brand)!important;border:2px solid var(--brand)!important;transition:color .35s ease,transform .2s ease}
+.ws-btn::before,.df-b2::before,.mcInvWa::before,.wa-btn::before,header .back::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#2ee06f,#1ebe5b);transform:translateY(101%);border-radius:50% 50% 0 0/18px 18px 0 0;transition:transform .45s cubic-bezier(.65,0,.35,1)}
+.ws-btn:hover,.df-b2:hover,.mcInvWa:hover,.wa-btn:hover,header .back:hover,.ws-btn:focus-visible,.df-b2:focus-visible,.mcInvWa:focus-visible,.wa-btn:focus-visible,header .back:focus-visible{color:#fff!important}
+.ws-btn:hover::before,.df-b2:hover::before,.mcInvWa:hover::before,.wa-btn:hover::before,header .back:hover::before,.ws-btn:focus-visible::before,.df-b2:focus-visible::before,.mcInvWa:focus-visible::before,.wa-btn:focus-visible::before,header .back:focus-visible::before{transform:translateY(0);border-radius:0}
+.ws-btn:active,.df-b2:active,.mcInvWa:active,.wa-btn:active,header .back:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){.ws-btn::before,.df-b2::before,.mcInvWa::before,.wa-btn::before,header .back::before{transition:none}}
+</style>
 </head>
 <body>
 
